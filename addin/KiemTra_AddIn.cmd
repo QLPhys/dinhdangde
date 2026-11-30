@@ -1,9 +1,9 @@
 @echo off
-rem KIEM TRA add-in QL_Format / PhongEm.Phys tren may nay. CHI DOC thong tin, KHONG thay doi gi.
+rem KIEM TRA add-in QL_Format / CVA.Phys tren may nay. CHI DOC thong tin, KHONG thay doi gi.
 rem Ket qua ghi vao file KiemTra_AddIn.txt tren Desktop roi tu mo bang Notepad.
 setlocal
 set "O=%USERPROFILE%\Desktop\KiemTra_AddIn.txt"
-> "%O%" echo ===== KIEM TRA ADD-IN QL_Format / PhongEm.Phys =====
+> "%O%" echo ===== KIEM TRA ADD-IN QL_Format / CVA.Phys =====
 >>"%O%" echo May: %COMPUTERNAME%   Nguoi dung: %USERNAME%   Ngay: %DATE% %TIME%
 >>"%O%" echo.
 >>"%O%" echo --- Quyen quan tri ---

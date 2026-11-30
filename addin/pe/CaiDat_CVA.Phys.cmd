@@ -1,12 +1,12 @@
 @echo off
-rem Cai add-in "PhongEm.Phys - Dinh dang de thi" cho Word.
-rem Cai qua "thu muc dung chung" (Trusted Add-in Catalog) de the PhongEm.Phys LUON HIEN tren Ribbon moi lan mo Word.
-rem QL_Format va PhongEm.Phys dung CHUNG mot thu muc %PUBLIC%\WordAddins (chia se ten WordAddins), moi add-in mot file:
+rem Cai add-in "CVA.Phys - Dinh dang de thi" cho Word.
+rem Cai qua "thu muc dung chung" (Trusted Add-in Catalog) de the CVA.Phys LUON HIEN tren Ribbon moi lan mo Word.
+rem QL_Format va CVA.Phys dung CHUNG mot thu muc %PUBLIC%\WordAddins (chia se ten WordAddins), moi add-in mot file:
 rem Word chi hien 1 thu muc dung chung trong menu, nen hai add-in phai nam chung mot cho thi moi cai song song duoc.
 rem KHONG xoa bo nho tam Wef cua Word (xoa se lam mat cac add-in khac da them).
 setlocal
 set "C=%PUBLIC%\WordAddins"
-set "F=PhongEm.Phys.xml"
+set "F=CVA.Phys.xml"
 :chodong
 tasklist /fi "imagename eq WINWORD.EXE" 2>nul | find /i "WINWORD.EXE" >nul && (
   echo Word dang mo. Hay LUU tai lieu va DONG HET Word, roi bam phim bat ky de tiep tuc...
@@ -16,7 +16,7 @@ tasklist /fi "imagename eq WINWORD.EXE" 2>nul | find /i "WINWORD.EXE" >nul && (
 if not exist "%C%" mkdir "%C%"
 rem Chuyen add-in da cai kieu cu (moi add-in mot thu muc chia se rieng) sang thu muc chung
 if exist "%PUBLIC%\QLPhysics\QLFormat\manifest.xml" if not exist "%C%\QL_Format.xml" copy /y "%PUBLIC%\QLPhysics\QLFormat\manifest.xml" "%C%\QL_Format.xml" >nul
-if exist "%PUBLIC%\PhongEmPhys\Addin\manifest.xml" if not exist "%C%\PhongEm.Phys.xml" copy /y "%PUBLIC%\PhongEmPhys\Addin\manifest.xml" "%C%\PhongEm.Phys.xml" >nul
+if exist "%PUBLIC%\PhongEmPhys\Addin\manifest.xml" if not exist "%C%\%F%" copy /y "%PUBLIC%\PhongEmPhys\Addin\manifest.xml" "%C%\%F%" >nul
 rem Kiem tra phien ban Word (doc ban cua file WINWORD.EXE, du phong: VersionToReport): tu ban 2205 (build 15225) tro len dung che do chay thuong truc
 set "WB=0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=0; try{$p=(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction Stop).'(default)'; $b=[int]((Get-Item $p).VersionInfo.FileBuildPart)}catch{}; if($b -eq 0){try{$v=(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction Stop).VersionToReport; $b=[int]($v.Split('.')[2])}catch{}}; $b" > "%TEMP%\qlf_wb.txt" 2>nul
@@ -25,7 +25,7 @@ set /a WB=%WB%+0 >nul 2>&1 || set "WB=0"
 set "M=manifest_cu.xml"
 if %WB% GEQ 15225 set "M=manifest.xml"
 if "%M%"=="manifest.xml" (echo Word build %WB%: dung che do nhanh - chay thuong truc.) else (echo Word build %WB%: dung che do thuong.)
-echo Dang tai file cau hinh add-in PhongEm.Phys...
+echo Dang tai file cau hinh add-in CVA.Phys...
 if exist "%C%\%F%.tmp" del /q "%C%\%F%.tmp"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; try { Invoke-WebRequest -UseBasicParsing -Uri 'https://qlphys.github.io/dinhdangde/addin/pe/%M%' -OutFile '%C%\%F%.tmp' } catch { Remove-Item -LiteralPath '%C%\%F%.tmp' -ErrorAction SilentlyContinue }"
 if exist "%C%\%F%.tmp" (
@@ -60,22 +60,24 @@ if exist "%C%\QL_Format.xml" (
   if exist "%PUBLIC%\QLPhysics\QLFormat" rmdir /s /q "%PUBLIC%\QLPhysics\QLFormat"
   rmdir "%PUBLIC%\QLPhysics" >nul 2>&1
 )
-if exist "%C%\PhongEm.Phys.xml" (
+if exist "%C%\%F%" (
   reg delete "HKCU\Software\Microsoft\Office\16.0\WEF\Developer" /v "PhongEmPhys" /f >nul 2>&1
   if exist "%LOCALAPPDATA%\PhongEmPhys\Addin" rmdir /s /q "%LOCALAPPDATA%\PhongEmPhys\Addin"
   rmdir "%LOCALAPPDATA%\PhongEmPhys" >nul 2>&1
   if exist "%PUBLIC%\PhongEmPhys\Addin" rmdir /s /q "%PUBLIC%\PhongEmPhys\Addin"
   rmdir "%PUBLIC%\PhongEmPhys" >nul 2>&1
 )
+rem PhongEm.Phys da doi ten thanh CVA.Phys (cung ma add-in): bo file cau hinh ten cu de Word khong thay 2 ban
+if exist "%C%\PhongEm.Phys.xml" del /q "%C%\PhongEm.Phys.xml"
 echo.
-echo DA CAI XONG PhongEm.Phys (thu muc dung chung: %UNC%).
+echo DA CAI XONG CVA.Phys (thu muc dung chung: %UNC%).
 echo  LAM 1 LAN DUY NHAT sau khi cai:
 echo   1. Mo Word, mo mot file bat ky.
 echo   2. Insert (Chen) ^> My Add-ins (Phan bo tro cua toi)
 echo      (Word moi: Home ^> Add-ins ^> More Add-ins / Advanced)
-echo   3. Chon the SHARED FOLDER (THU MUC DUNG CHUNG) ^> PhongEm.Phys ^> Add (Them).
-echo  May co ca QL_Format va PhongEm.Phys thi ca hai cung nam trong the SHARED FOLDER: them lan luot tung cai.
-echo  Tu lan sau, moi lan mo Word the "PhongEm.Phys" luon co san tren Ribbon.
+echo   3. Chon the SHARED FOLDER (THU MUC DUNG CHUNG) ^> CVA.Phys ^> Add (Them).
+echo  May co ca QL_Format va CVA.Phys thi ca hai cung nam trong the SHARED FOLDER: them lan luot tung cai.
+echo  Tu lan sau, moi lan mo Word the "CVA.Phys" luon co san tren Ribbon.
 echo  Dang mo trang huong dan co hinh (6 buoc them add-in vao Word):
 echo   https://qlphys.github.io/dinhdangde/huongdan/?b=pe
 start "" "https://qlphys.github.io/dinhdangde/huongdan/?b=pe"
@@ -87,8 +89,8 @@ exit /b 0
 echo.
 echo KHONG TAO DUOC THU MUC DUNG CHUNG (chua cho phep quyen quan tri, hoac may chan chia se).
 echo Tam cai theo cach cu. Luu y: voi ban Word moi, moi lan mo Word co the phai goi lai add-in:
-echo   Insert (Chen) ^> My Add-ins ^> Developer Add-ins ^> PhongEm.Phys.
-echo Muon the PhongEm.Phys luon hien: chay lai bo cai nay va chon YES khi Windows hoi.
+echo   Insert (Chen) ^> My Add-ins ^> Developer Add-ins ^> CVA.Phys.
+echo Muon the CVA.Phys luon hien: chay lai bo cai nay va chon YES khi Windows hoi.
 set "D=%LOCALAPPDATA%\PhongEmPhys\Addin"
 if not exist "%D%" mkdir "%D%"
 copy /y "%C%\%F%" "%D%\manifest.xml" >nul

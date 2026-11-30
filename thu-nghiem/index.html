@@ -787,6 +787,7 @@ body.side-wide .stage .step { padding-right: 330px; } body.side-wide .rawlist { 
         <p class="hint" id="hint"></p>
         <div class="group" id="keepG" style="margin-top:12px"><div class="row"><span class="rl" id="keepL">Giữ lại thẻ nguồn<small>Giữ nhãn như [TTN], [NB - …] ngay sau chữ "Câu N." (cả hai bản)</small></span><input type="checkbox" class="sw" id="keepTag" role="switch" aria-labelledby="keepL" checked></div></div>
         <div class="group" id="hsBoxG" style="margin-top:12px"><div class="row"><span class="rl" id="hsBoxL">Ô điền đáp án cho HS<small>Bản HS: chèn bảng "Đáp án: □□□□" dưới mỗi câu trả lời ngắn (mỗi ô một ký tự, kể cả dấu "-" và ",")</small></span><input type="checkbox" class="sw" id="hsBox" role="switch" aria-labelledby="hsBoxL" checked></div></div>
+        <div class="group" id="toEqG" style="margin-top:12px"><div class="row"><span class="rl" id="toEqL">Đổi công thức sang Equation<small>Đổi công thức MathType / Equation 3.0 trong cả hai bản thành Equation của Word (mở trên máy không có MathType vẫn sửa được, file nhẹ hơn); công thức đặc biệt (ma trận…) để nguyên</small></span><input type="checkbox" class="sw" id="toEq" role="switch" aria-labelledby="toEqL"></div></div>
         <div class="group" id="pnG" style="margin-top:10px"><div class="row"><span class="rl" id="pnL">Tự đánh số trang<small>Số trang ở chân trang của cả hai bản (đề gốc đã có số trang thì giữ nguyên)</small></span><select id="pnFmt" aria-label="Kiểu số trang"><option value="xy">Trang 1/5</option><option value="n">1</option><option value="xyma">Trang 1/5 – Mã đề</option></select><input type="checkbox" class="sw" id="pageNum" role="switch" aria-labelledby="pnL" checked></div></div>
         <div class="group" id="thG" style="margin-top:10px" hidden><div class="row"><span class="rl" id="theoryL">Giữ phần lý thuyết<small id="thSub"></small></span><input type="checkbox" class="sw" id="keepTheory" role="switch" aria-labelledby="theoryL" checked></div></div>
         <div id="fields" hidden>
@@ -899,7 +900,7 @@ body.side-wide .stage .step { padding-right: 330px; } body.side-wide .rawlist { 
     <div class="mid"><span class="aria" aria-live="polite" style="display:contents"><b id="dkStep">Bước 1/4</b><span id="dkName">Chọn đề thô</span></span><button class="rst" id="dkReset" type="button" hidden title="Bỏ tác vụ hiện tại và bắt đầu lại với đề khác">↺ Làm đề khác</button><button class="rst dkow" id="dkOw" type="button" hidden>💾 Ghi đè file gốc…</button></div>
     <button class="btn pri" id="dkNext" type="button">Tiếp tục ›</button>
   </nav>
-  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.11.25-b2</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
+  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.11.30-b1</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
 </main>
 
 <!-- hộp thoại: đổi / thêm câu -->
@@ -1627,7 +1628,7 @@ var MTEF = (function () {
 
   /* ---------------- cây MTEF -> cách viết nội bộ ---------------- */
   const EMB = { 2: 'dot', 5: '′', 6: '″', 7: '‵', 9: 'hat', 11: 'vec', 14: 'vec', 17: 'bar', 18: '‴', 22: 'bar', 23: 'bar' };
-  let unsupported = 0;
+  let unsupported = 0, mtx1 = 0;   // mtx1: ma trận 1 cột đã dựng thành dòng xếp chồng
   function chOf(c) {
     if (MTX[c.ch] != null) return MTX[c.ch];
     if (c.tf === FN.SPACE || (c.ch >= 0xEF00 && c.ch <= 0xEFFF) || c.ch === 0x20 || c.ch === 0xA0 || (c.ch >= 0x2002 && c.ch <= 0x200A)) return c.ch === 0xEF08 ? '' : '\uE00C';   // khoảng trắng MathType: giữ một khoảng hẹp
@@ -1660,6 +1661,7 @@ var MTEF = (function () {
       if (o.k === 'tmpl') out += tmplStr(o);
       else if (o.k === 'line') out += g(lineStr(o.items));
       else if (o.k === 'pile') out += pileStr(o);
+      else if (o.k === 'matrix' && o.cols === 1) { mtx1++; out += pileStr({ lines: o.cells || [] }); }   // ma trận 1 cột (hệ phương trình trong ngoặc {) = các dòng xếp chồng
       else if (o.k === 'matrix') { unsupported++; out += g((o.lines || o.cells || []).map((l) => (l.k === 'line' ? lineStr(l.items) : '')).join(' ; ')); }
     }
     flushTxt();
@@ -1756,7 +1758,7 @@ var MTEF = (function () {
     if (!st) return null;
     const hl = st[0] | (st[1] << 8);
     const tree = parseMTEF(st.subarray(hl));
-    unsupported = 0;
+    unsupported = 0; mtx1 = 0;
     const lines = tree.filter((o) => o.k === 'line' || o.k === 'pile');
     let s = '';
     for (const o of lines) s += o.k === 'line' ? lineStr(o.items) : lineStr([o]);
@@ -1771,7 +1773,7 @@ var MTEF = (function () {
     s = s.replace(/\uE00C+/g, '\uE00C').replace(/\uE00C(?=\uE003)/g, '').replace(/^\uE00C|\uE00C$/g, '');
     // kiểu chữ của MathType (EQN_PREFS): biến = kiểu 3, chữ Hy Lạp thường = kiểu 4; bit 2 = nghiêng
     const sty = PREFS.styles || [], it = (k) => (sty[k] == null || sty[k] < 0 ? true : !!(sty[k] & 2));
-    return { lin: s, bad: unsupported, upL: !it(2), upG: !it(3) };
+    return { lin: s, bad: unsupported, mx: mtx1, upL: !it(2), upG: !it(3) };
   }
   return { cfbStream, parseMTEF, fromOle, prefs: () => PREFS };
 })();
@@ -4033,8 +4035,8 @@ function eqPlain(el, info) {
     const b = OLE.files[OLE.rels[id]];
     const o = b ? MTEF.fromOle(b) : null;
     if (!o || !o.lin) return '';   // công thức có phần chưa dựng chính xác (mũi tên kèm chữ…) vẫn đủ để đọc kết quả cuối
-    if (o.bad && info) info.bad = true;
-    return o.lin.replace(/\uE005/g, '{').replace(/\uE006/g, '}').replace(/\uE00C/g, ' ').replace(/[\uE000-\uE0FF]/g, '');
+    if ((o.bad || o.mx) && info) info.bad = true;   // hệ phương trình dạng ma trận: đọc được nhưng không chắc là kết quả cuối
+    return (o.mx ? o.lin.replace(/\uE00E/g, ' ; ') : o.lin).replace(/\uE005/g, '{').replace(/\uE006/g, '}').replace(/\uE00C/g, ' ').replace(/[\uE000-\uE0FF]/g, '');
   } catch (e) { return ''; }
 }
 // đơn vị viết gọn để so: "cm∕s^2" -> "cm/s2", "lít" -> "l", "độ Celcius" -> "°c"
@@ -5842,11 +5844,58 @@ function qlfQList(qs) {
   return out;
 }
 
+// Xuất: đổi công thức MathType / Equation 3.0 (OLE) thành Equation của Word (OMML); công thức chưa dựng được (ma trận…) để nguyên
+let EQ_STAT = null;
+function oleToOMath(root) {
+  const st = { n: 0, bad: 0 };
+  if (typeof MTEF === 'undefined' || typeof EqConv === 'undefined' || !OLE || !OLE.files) return st;
+  const objs = Array.from(root.getElementsByTagNameNS(NS.w, 'object'));
+  for (const obj of objs) {
+    const ole = obj.getElementsByTagNameNS('urn:schemas-microsoft-com:office:office', 'OLEObject')[0];
+    if (!ole || !/^Equation\.(?:DSMT|3$)/i.test(ole.getAttribute('ProgID') || '')) continue;
+    const run = obj.parentNode;
+    if (!run || run.localName !== 'r' || !run.parentNode) { st.bad++; continue; }
+    let xml = null;
+    try {
+      const id = ole.getAttributeNS(NS.r, 'id') || ole.getAttribute('r:id');
+      const b = OLE.files[OLE.rels[id]];
+      const o = b ? MTEF.fromOle(b) : null;
+      if (o && !o.bad && o.lin.replace(/[-\s-]/g, '')) {
+        const rp = Array.from(run.children).find((e) => e.localName === 'rPr');
+        const szE = rp && Array.from(rp.children).find((e) => e.localName === 'sz');
+        const coE = rp && Array.from(rp.children).find((e) => e.localName === 'color');
+        const sz = szE ? +(szE.getAttributeNS(NS.w, 'val') || szE.getAttribute('w:val')) || 24 : 24;
+        const co = coE ? String(coE.getAttributeNS(NS.w, 'val') || coE.getAttribute('w:val') || '') : '';
+        EqConv.setFont(sz, /^[0-9A-F]{6}$/i.test(co) && !/^0{6}$/.test(co) ? co : '');
+        EqConv.setUpright(o.upL, o.upG);
+        try { xml = EqConv.toOMath(o.lin); } finally { EqConv.setUpright(false, false); }
+      }
+    } catch (e) { xml = null; }
+    if (!xml) { st.bad++; continue; }
+    const frag = new DOMParser().parseFromString('<w:x xmlns:w="' + NS.w + '" xmlns:m="' + NS.m + '">' + xml + '</w:x>', 'application/xml');
+    if (frag.getElementsByTagName('parsererror').length) { st.bad++; continue; }
+    // các phần khác trong cùng run (chữ, tab…) tách ra run riêng giữ chỗ cũ
+    const p = run.parentNode;
+    const rest = Array.from(run.children).filter((e) => e !== obj && e.localName !== 'rPr');
+    if (rest.length) {
+      const r2 = run.cloneNode(false); const rp = Array.from(run.children).find((e) => e.localName === 'rPr');
+      if (rp) r2.appendChild(rp.cloneNode(true));
+      rest.forEach((e) => r2.appendChild(e));
+      p.insertBefore(r2, run.nextSibling);
+    }
+    Array.from(frag.documentElement.childNodes).forEach((n) => p.insertBefore(DOC.importNode(n, true), run));
+    p.removeChild(run);
+    st.n++;
+  }
+  return st;
+}
+
 async function generate(opt, ids, extra) {
   if (!S) throw new Error('Chưa mở file đề.');
   extra = extra || {};
   DOC = S.docX; OLE = S.ole; USABLE_PT = S.usable;
   opt = Object.assign({}, opt);
+  EQ_STAT = null;
   USABLE_PT = PAGE_USABLE;   // mọi bản xuất ra: A4, lề trái 1,5 cm, phải 1 cm
   let qs = ids.map((id) => S.reg.get(id)).filter(Boolean);
   const dropP4 = (opt.style === 'm1' && opt.p4 !== 'keep') || !!opt.noP4;
@@ -5902,6 +5951,7 @@ async function generate(opt, ids, extra) {
     if (sectEl && opt.pageNum && opt.pageNum !== 'off') addPageNumbers(sectEl, out, opt);
     if (splitSects) sectEl = splitSects(elems, sectEl);
     for (const e of elems) body.appendChild(e);
+    if (opt.toEq) { const st = oleToOMath(body); EQ_STAT = EQ_STAT ? { n: Math.max(EQ_STAT.n, st.n), bad: Math.max(EQ_STAT.bad, st.bad) } : st; }
     if (sectEl) body.appendChild(sectEl);
     const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + ser(root).replace(/^<\?xml[^>]*\?>\s*/, '');
     out['word/document.xml'] = new TextEncoder().encode(xml);
@@ -5958,6 +6008,7 @@ async function generate(opt, ids, extra) {
     for (const wm of q.warn) if (!isAcked(q, wm)) notes.push({ id: q.id, text: pre + 'Phần ' + ['', 'I', 'II', 'III', 'IV'][q.part] + ' – Câu ' + idx[key] + ' (gốc: ' + q.src + '): ' + wm });
   }
   if (S.copyNote) notes.unshift({ id: ids[0], text: S.copyNote });
+  if (opt.toEq && EQ_STAT && (EQ_STAT.n || EQ_STAT.bad)) notes.unshift({ id: ids[0], text: 'Đã đổi ' + EQ_STAT.n + ' công thức MathType / Equation 3.0 sang Equation' + (EQ_STAT.bad ? '; ' + EQ_STAT.bad + ' công thức có cấu trúc đặc biệt (ma trận, mũi tên có chữ…) để nguyên MathType' : '') + '.' });
   const nSec = multiSec(qs) ? new Set(qs.map((q) => q.sec || 0)).size : 0;
   return { gv: result.GV, hs: result.HS, one: result.ONE || null, combo, count, notes, title: S.title, nSec };
   } finally { STYLE = 'cur'; LINE = 360; JCD = 'both'; }
@@ -7904,7 +7955,7 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
 
   /* ================= tạo + tải ================= */
   function curOpt() {
-    return { style: isM1() ? 'm1' : 'cur', p4: $('p4Keep').checked ? 'keep' : 'drop', ma1: $('ma1').value.trim() || toMaCD(rawName), titleMode: mode(), tende: $('tende').value.trim(), loai: $('loai').value.trim() || 'ĐỀ THI THAM KHẢO', mon: $('mon').value.trim() || 'VẬT LÍ', lop: $('lop').value.trim(), thoigian: $('tg').value.trim(), ma: $('ma').value.trim() || '001', keepTag: $('keepTag').checked, hsBox: $('hsBox').checked, keepTheory: !!theory && $('keepTheory').checked, noParts: noParts, pageNum: $('pageNum').checked ? $('pnFmt').value : 'off' };
+    return { style: isM1() ? 'm1' : 'cur', p4: $('p4Keep').checked ? 'keep' : 'drop', ma1: $('ma1').value.trim() || toMaCD(rawName), titleMode: mode(), tende: $('tende').value.trim(), loai: $('loai').value.trim() || 'ĐỀ THI THAM KHẢO', mon: $('mon').value.trim() || 'VẬT LÍ', lop: $('lop').value.trim(), thoigian: $('tg').value.trim(), ma: $('ma').value.trim() || '001', keepTag: $('keepTag').checked, hsBox: $('hsBox').checked, toEq: $('toEq').checked, keepTheory: !!theory && $('keepTheory').checked, noParts: noParts, pageNum: $('pageNum').checked ? $('pnFmt').value : 'off' };
   }
   function save(blob, name) {
     if (window.__saveHook && window.__saveHook(blob, name)) return;   // chạy trong Word (add-in): mở thành tài liệu Word mới
@@ -8122,6 +8173,8 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
   $('keepTag').addEventListener('change', () => pref('keepTag', $('keepTag').checked ? '1' : '0'));
   $('hsBox').checked = pref('hsBox') !== '0';
   $('hsBox').addEventListener('change', () => pref('hsBox', $('hsBox').checked ? '1' : '0'));
+  $('toEq').checked = pref('toEq') === '1';
+  $('toEq').addEventListener('change', () => pref('toEq', $('toEq').checked ? '1' : '0'));
   function applyFm() {
     document.querySelector('input[name=fm][value=' + fm + ']').checked = true;
     $('segFm').style.setProperty('--i', fm === 'm1' ? 1 : 0);
@@ -8141,7 +8194,7 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
   window.addEventListener('error', (e) => bugLog('Lỗi: ' + (e && e.message ? e.message : e)));
   window.addEventListener('unhandledrejection', (e) => bugLog('Lỗi: ' + (e && e.reason && e.reason.message ? e.reason.message : e && e.reason)));
   $('bugBtn').addEventListener('click', async () => {
-    const info = ['Công cụ định dạng đề — phiên bản 2026.11.25-b2 (kênh Thử nghiệm)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
+    const info = ['Công cụ định dạng đề — phiên bản 2026.11.30-b1 (kênh Thử nghiệm)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
       'Trình duyệt: ' + navigator.userAgent, 'Bước: ' + (typeof cur !== 'undefined' ? cur + 1 : '?'),
       'Lỗi gần đây:', ...((window.__bugs || []).length ? window.__bugs : ['(không có)']), '', 'Mô tả lỗi của thầy/cô: '].join('\n');
     let ok = false; try { await navigator.clipboard.writeText(info); ok = true; } catch (e) { /* bỏ qua */ }
