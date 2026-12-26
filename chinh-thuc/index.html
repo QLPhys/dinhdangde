@@ -904,7 +904,7 @@ body.side-wide .stage .step { padding-right: 330px; } body.side-wide .rawlist { 
     <div class="mid"><span class="aria" aria-live="polite" style="display:contents"><b id="dkStep">Bước 1/4</b><span id="dkName">Chọn đề thô</span></span><button class="rst" id="dkReset" type="button" hidden title="Bỏ tác vụ hiện tại và bắt đầu lại với đề khác">↺ Làm đề khác</button><button class="rst dkow" id="dkOw" type="button" hidden>💾 Ghi đè file gốc…</button></div>
     <button class="btn pri" id="dkNext" type="button">Tiếp tục ›</button>
   </nav>
-  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.12.26</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
+  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.12.26.2</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
 </main>
 
 <!-- hộp thoại: đổi / thêm câu -->
@@ -4783,7 +4783,7 @@ let CP_STAT = null;
 // đoạn rút gọn: giữ dòng có công thức / phép tính (công thức gốc, thay số, kết quả), bỏ phần giải thích, tóm tắt, phương án sai…
 const CP_DROP = /^\s*(?:[①②③④⑤]|(?:I{1,3}|[1-3])\s*[\.\)]\s*(?:kiến thức|tóm tắt|phân tích|giải|lời giải)|kiến\s*thức|công\s*thức\s*sử\s*dụng|tóm\s*tắt|phân\s*tích|lời\s*giải|giải\s*[:\.]?\s*$|hướng\s*dẫn\s*giải|(?:vậy\s*)?chọn\s*(?:đáp\s*án\s*)?[A-D]\b|đáp\s*án\s*(?:là|:)|(?:các\s*)?phương\s*án\s*(?:sai|khác)|nhận\s*xét\s*[:\.]?\s*$)/i;
 const CP_STOP = /^\s*(?:[③④⑤]?\s*)?(?:các\s*)?phương\s*án\s*(?:sai|khác|còn\s*lại)/i;
-const CP_TT = /^\s*(?:[②]\s*)?(?:tóm\s*tắt|phân\s*tích)\b/i, CP_GO = /^\s*(?:[③]\s*)?(?:giải|lời\s*giải|bài\s*giải)\b/i;
+const CP_TT = /^\s*(?:[①②]\s*)?(?:tóm\s*tắt|kiến\s*thức|công\s*thức\s*(?:sử\s*dụng|cần\s*nhớ))/i, CP_GO = /^\s*(?:[②③④]\s*)?(?:giải|lời\s*giải|bài\s*giải|phân\s*tích)\b/i;
 const cpCalc = (toks) => toks.some((t) => t.kind === 'n' && t.el && (isM(t.el, 'oMath') || isM(t.el, 'oMathPara') || iterW(t.el, 'object').length)) || /[=⇒≈]/.test(textOf(toks));
 function cpLines(sol) {
   const out = [];
@@ -4799,6 +4799,9 @@ function cpLines(sol) {
     if (CP_DROP.test(s) && !cpCalc(toks.slice(Math.min(toks.length, 12)))) continue;
     if (cpCalc(toks)) out.push(toks);
   }
+  // câu lí thuyết (không có phép thay số "= số" nào; MathType không đọc được chữ nên coi như có): chỉ ghi đáp án
+  const full = (toks) => toks.map((t) => (t.kind === 'n' && t.el ? (['object', 'pict', 'drawing'].some((n) => isW(t.el, n) || t.el.getElementsByTagNameNS(NS.w, n).length) ? '=0' : t.el.textContent || '') : t.ch || '')).join('');
+  if (out.length && !out.some((toks) => /[=≈][^]*?(?<![A-Za-z\u00C0-\u1EF9_])\d/.test(full(toks)))) return [];
   // nhiều dòng: giữ 2 dòng đầu (công thức gốc) và 3 dòng cuối (thay số, kết quả)
   return out.length > 5 ? out.slice(0, 2).concat(out.slice(-3)) : out;
 }
@@ -5539,6 +5542,22 @@ function markDuplicates(qs) {
   }
 }
 
+// lời giải đặt trong khung (bảng 1 ô) mở đầu bằng "Hướng dẫn giải" / "Lời giải" (đề soạn ngoài công cụ): gỡ khung thành các đoạn liền nhau
+function unboxSol(body) {
+  let n = 0;
+  for (const t of Array.from(body.children)) {
+    if (!isW(t, 'tbl')) continue;
+    const trs = findAllW(t, 'tr'); if (trs.length !== 1) continue;
+    const tcs = findAllW(trs[0], 'tc'); if (tcs.length !== 1) continue;
+    const ch = Array.from(tcs[0].children).filter((c) => isW(c, 'p') || isW(c, 'tbl'));
+    const first = ch.find((c) => (c.textContent || '').trim());
+    if (!first || !isW(first, 'p') || !/^\s*(?:Hướng\s*dẫn\s*giải|Lời\s*giải|Solution)\s*[:\.]?\s*$/i.test(first.textContent || '')) continue;
+    if (ch.some((c) => isW(c, 'p') && /^\s*(?:Câu|Question)\s*\d+\s*[\.:]/i.test(c.textContent || ''))) continue;
+    ch.forEach((c) => body.insertBefore(c, t));
+    body.removeChild(t); n++;
+  }
+  return n;
+}
 // File có 2 bản của cùng một đề nối nhau (bản đề không đáp án, rồi bản có đáp án + lời giải): chỉ giữ bản có nhiều đáp án / lời giải hơn
 let COPYNOTE = '';
 function pickCopy(body) {
@@ -5550,6 +5569,14 @@ function pickCopy(body) {
   if (heads.length < 2) return;
   const starts = heads.map((h, n) => {
     if (n === 0) return 0;
+    // bản sau bắt đầu ngay sau dòng HẾT của bản trước (giữ được tiêu đề, lý thuyết của bản sau)
+    for (let k = h - 1; k > heads[n - 1]; k--) {
+      const e = kids[k];
+      if (!(isW(e, 'p') && /^[\s\-–—_.]*H[ẾE]T[\s\-–—_.]*$/.test(tx(e)))) continue;
+      let s0 = k + 1;
+      while (s0 < h && isW(kids[s0], 'p') && (!tx(kids[s0]) || /thí sinh không được|giám thị|cán bộ coi thi/i.test(tx(kids[s0])))) s0++;
+      return s0;
+    }
     let k = h;
     while (k - 1 > heads[n - 1]) {
       const e = kids[k - 1], t = tx(e);
@@ -5610,8 +5637,9 @@ async function load(arrayBuffer, lopt) {
   const numDoc = files['word/numbering.xml'] ? new DOMParser().parseFromString(dec.decode(files['word/numbering.xml']), 'application/xml') : null;
   const stylesDoc = files['word/styles.xml'] ? new DOMParser().parseFromString(dec.decode(files['word/styles.xml']), 'application/xml') : null;
   const wpi = wordParaIndex(body);
+  const nUnbox = unboxSol(body);
   pickCopy(body);
-  const copyNote = COPYNOTE;
+  const copyNote = [COPYNOTE, nUnbox ? 'Đã nhận ' + nUnbox + ' lời giải đặt trong khung (bảng 1 ô mở đầu bằng "Hướng dẫn giải").' : ''].filter(Boolean).join(' ');
   const parsed = parseRaw(body, questionNumKeys(numDoc), { num: makeNumbering(numDoc, stylesDoc), part: lopt.forcePart || 0, clu: lopt.clu || null, partAt: lopt.partAt || null, noTitle: !!lopt.noTitle });
   const qs = parsed.qs;
   if (!qs.length) throw new Error('Không nhận ra câu hỏi nào. Đề cần có dạng "Câu 1: ..." hoặc câu tự đánh số.');
@@ -8378,7 +8406,7 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
   window.addEventListener('error', (e) => bugLog('Lỗi: ' + (e && e.message ? e.message : e)));
   window.addEventListener('unhandledrejection', (e) => bugLog('Lỗi: ' + (e && e.reason && e.reason.message ? e.reason.message : e && e.reason)));
   $('bugBtn').addEventListener('click', async () => {
-    const info = ['Công cụ định dạng đề — phiên bản 2026.12.26 (kênh Chính thức)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
+    const info = ['Công cụ định dạng đề — phiên bản 2026.12.26.2 (kênh Chính thức)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
       'Trình duyệt: ' + navigator.userAgent, 'Bước: ' + (typeof cur !== 'undefined' ? cur + 1 : '?'),
       'Lỗi gần đây:', ...((window.__bugs || []).length ? window.__bugs : ['(không có)']), '', 'Mô tả lỗi của thầy/cô: '].join('\n');
     let ok = false; try { await navigator.clipboard.writeText(info); ok = true; } catch (e) { /* bỏ qua */ }
