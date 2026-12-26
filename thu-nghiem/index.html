@@ -218,7 +218,7 @@ dialog.dlg[open] { animation: pop-in .45s var(--ease); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 4px 14px; }
 .chip { padding: 5px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--blue); }
 .chip:nth-child(2) { background: color-mix(in srgb, var(--purple) 15%, transparent); color: var(--purple); } .chip:nth-child(3) { background: var(--amber-bg); color: var(--amber-ink); }
-.dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .dl.one { grid-template-columns: 1fr; } .card[hidden] { display: none; }
+.dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #dl1.dl { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .dl.one { grid-template-columns: 1fr; } .card[hidden] { display: none; }
 .card { font: inherit; text-align: left; border: 0; cursor: pointer; color: var(--ink); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--glass-in); box-shadow: 0 0 0 1px var(--hair) inset; transition: transform .4s var(--ease), box-shadow .3s; }
 .card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--hair) inset, 0 16px 30px -14px rgba(20,30,80,.45); } .card:active { transform: scale(.97); }
 .card b { font-size: 17px; display: block; } .card span { color: var(--ink2); font-size: 13.5px; line-height: 1.35; display: block; }
@@ -835,6 +835,10 @@ body.side-wide .stage .step { padding-right: 330px; } body.side-wide .rawlist { 
               <div class="tile hs"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6h18l8 8v28H12z"/><path d="M18 22h14M18 29h14M25 36h7"/><path d="M17 36l2 2 3-4"/></svg></div>
               <div><b>Đề HS + Hướng dẫn giải</b><span>Đề cho HS giữ nguyên cấu trúc đề gốc; sang trang mới là đáp án và hướng dẫn giải như bản GV (không chép lại đề)</span></div>
             </button>
+            <button class="card" id="dlC" type="button">
+              <div class="tile hs"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h32v32H8z"/><path d="M8 18h32M24 18v22"/><path d="M13 25h6M29 25h6M13 32h6M29 32h6"/></svg></div>
+              <div><b>Đề HS + Đáp án, HDG gọn</b><span>Ngay sau dòng HẾT: bảng đáp án và hướng dẫn giải ngắn gọn (chữ 11, chia 2 cột, mỗi câu một khung); câu lí thuyết chỉ ghi đáp án; Phần IV giữ thang điểm</span></div>
+            </button>
             <button class="card" id="dlB" type="button">
               <div class="tile gv"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h20v16H10zM18 24h20v16H18z"/></svg></div>
               <div><b>Bản HS + Bản GV</b><span>Ghép bản HS và bản GV (như 2 file xuất riêng) thành 1 file; bản GV bắt đầu ở trang mới</span></div>
@@ -900,7 +904,7 @@ body.side-wide .stage .step { padding-right: 330px; } body.side-wide .rawlist { 
     <div class="mid"><span class="aria" aria-live="polite" style="display:contents"><b id="dkStep">Bước 1/4</b><span id="dkName">Chọn đề thô</span></span><button class="rst" id="dkReset" type="button" hidden title="Bỏ tác vụ hiện tại và bắt đầu lại với đề khác">↺ Làm đề khác</button><button class="rst dkow" id="dkOw" type="button" hidden>💾 Ghi đè file gốc…</button></div>
     <button class="btn pri" id="dkNext" type="button">Tiếp tục ›</button>
   </nav>
-  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.11.30-b1</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
+  <p class="foot"><b>QL Physics</b> — Your vision - Your future<br>Chạy hoàn toàn trên máy của bạn, file đề không gửi đi đâu.<br><span id="verTx">Phiên bản 2026.12.26-b1</span> · <button type="button" class="lnkbtn" id="bugBtn">Báo lỗi (sao chép thông tin)</button></p>
 </main>
 
 <!-- hộp thoại: đổi / thêm câu -->
@@ -4771,6 +4775,177 @@ function solOnlyPart(qs, opt) {
   }
   return els;
 }
+// ------------------------------------------------------------------ XUẤT "HS + ĐÁP ÁN GỌN"
+// đề HS rồi ngay sau dòng HẾT: thanh ĐÁP ÁN VÀ HƯỚNG DẪN GIẢI, bảng đáp án, hướng dẫn giải gọn (chữ 11, Phần I–III chia 2 cột,
+// mỗi câu một khung viền xanh 2E75B6, lời giải 1–2 dòng mở đầu bằng công thức gốc; câu lí thuyết chỉ ghi đáp án; Phần IV thang điểm)
+const CP_SZ = 22, CP_BOX = '2E75B6', CP_HEAD = 'DEEAF6', CP_BAR = '002FA7';
+let CP_STAT = null;
+// đoạn rút gọn: giữ dòng có công thức / phép tính (công thức gốc, thay số, kết quả), bỏ phần giải thích, tóm tắt, phương án sai…
+const CP_DROP = /^\s*(?:[①②③④⑤]|(?:I{1,3}|[1-3])\s*[\.\)]\s*(?:kiến thức|tóm tắt|phân tích|giải|lời giải)|kiến\s*thức|công\s*thức\s*sử\s*dụng|tóm\s*tắt|phân\s*tích|lời\s*giải|giải\s*[:\.]?\s*$|hướng\s*dẫn\s*giải|(?:vậy\s*)?chọn\s*(?:đáp\s*án\s*)?[A-D]\b|đáp\s*án\s*(?:là|:)|(?:các\s*)?phương\s*án\s*(?:sai|khác)|nhận\s*xét\s*[:\.]?\s*$)/i;
+const CP_STOP = /^\s*(?:[③④⑤]?\s*)?(?:các\s*)?phương\s*án\s*(?:sai|khác|còn\s*lại)/i;
+const CP_TT = /^\s*(?:[②]\s*)?(?:tóm\s*tắt|phân\s*tích)\b/i, CP_GO = /^\s*(?:[③]\s*)?(?:giải|lời\s*giải|bài\s*giải)\b/i;
+const cpCalc = (toks) => toks.some((t) => t.kind === 'n' && t.el && (isM(t.el, 'oMath') || isM(t.el, 'oMathPara') || iterW(t.el, 'object').length)) || /[=⇒≈]/.test(textOf(toks));
+function cpLines(sol) {
+  const out = [];
+  let skip = false;
+  for (let toks of sol) {
+    toks = trim(toks);
+    if (!hasContent(toks) || isTblEntry(toks) || hasDrawing(toks)) continue;
+    const s = textOf(toks);
+    if (CP_STOP.test(s)) break;
+    if (CP_TT.test(s)) { skip = true; continue; }
+    if (CP_GO.test(s)) { skip = false; if (!cpCalc(toks)) continue; }
+    if (skip) continue;
+    if (CP_DROP.test(s) && !cpCalc(toks.slice(Math.min(toks.length, 12)))) continue;
+    if (cpCalc(toks)) out.push(toks);
+  }
+  // nhiều dòng: giữ 2 dòng đầu (công thức gốc) và 3 dòng cuối (thay số, kết quả)
+  return out.length > 5 ? out.slice(0, 2).concat(out.slice(-3)) : out;
+}
+function cpSz(els) {
+  for (const el of els) for (const rp of Array.from(el.getElementsByTagNameNS(NS.w, 'rPr'))) {
+    Array.from(rp.children).filter((c) => isW(c, 'sz') || isW(c, 'szCs')).forEach((c) => rp.removeChild(c));
+    const after = Array.from(rp.children).find((c) => c.namespaceURI === NS.w && RPR_AFTER_SZ.includes(c.localName)) || null;
+    rp.insertBefore(mk('sz', { val: CP_SZ }), after); rp.insertBefore(mk('szCs', { val: CP_SZ }), after);
+  }
+  return els;
+}
+function cpBorders(tag, color, sz) {
+  const b = mk(tag);
+  for (const side of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) b.appendChild(mk(side, { val: 'single', sz: sz || 6, space: 0, color }));
+  return b;
+}
+// bảng: rows = [[{t, b, c, fill, w}]]; widths: tỉ lệ cột
+function cpTable(rows, widths, o) {
+  o = o || {};
+  const W = o.width || 10488, sum = widths.reduce((a, b) => a + b, 0), cw = widths.map((w) => Math.round((W * w) / sum));
+  const tbl = mk('tbl'), pr = mk('tblPr');
+  pr.appendChild(mk('tblW', { w: W, type: 'dxa' }));
+  pr.appendChild(mk('jc', { val: 'center' }));
+  pr.appendChild(cpBorders('tblBorders', o.border || '8EAADB', o.bsz || 4));
+  pr.appendChild(mk('tblLayout', { type: 'fixed' }));
+  const mar = mk('tblCellMar'); mar.appendChild(mk('left', { w: 60, type: 'dxa' })); mar.appendChild(mk('right', { w: 60, type: 'dxa' })); pr.appendChild(mar);
+  tbl.appendChild(pr);
+  const grid = mk('tblGrid'); cw.forEach((w) => grid.appendChild(mk('gridCol', { w }))); tbl.appendChild(grid);
+  for (const row of rows) {
+    const tr = mk('tr'), trPr = mk('trPr'); trPr.appendChild(mk('cantSplit')); tr.appendChild(trPr);
+    row.forEach((c, k) => {
+      const tc = mk('tc'), tcPr = mk('tcPr');
+      tcPr.appendChild(mk('tcW', { w: cw[k], type: 'dxa' }));
+      if (c.fill) tcPr.appendChild(mk('shd', { val: 'clear', color: 'auto', fill: c.fill }));
+      tcPr.appendChild(mk('vAlign', { val: 'center' }));
+      tc.appendChild(tcPr);
+      const paras = c.paras || [makeP([lit(c.t || '', { bold: !!c.b, color: c.c })], { jc: c.jc || 'center', line: 240, before: 10, after: 10, keepNext: !!row.keep })];
+      paras.forEach((p) => tc.appendChild(p));
+      tr.appendChild(tc);
+    });
+    tbl.appendChild(tr);
+  }
+  return tbl;
+}
+const cpGap = () => makeP([], { line: 120, before: 0, after: 0 });
+// khung 1 ô cho một câu (bảng 1 ô: viền đoạn văn liền nhau bị Word gộp)
+function cpBox(paras, W) { return cpTable([[{ paras }]], [1], { width: W, border: CP_BOX, bsz: 6 }); }
+// đoạn đánh dấu chỗ đổi số cột (thay bằng ngắt vùng liên tục lúc đóng gói)
+function cpCols(n) { const p = makeP([], { line: 20, before: 0, after: 0 }); p.setAttribute('data-qlf-cols', String(n)); return p; }
+function cpSplit(elems, sectEl) {
+  const marks = elems.filter((e) => e.getAttribute && e.getAttribute('data-qlf-cols'));
+  if (!marks.length) return sectEl;
+  const clean = (sp, cols, cont) => {
+    Array.from(sp.children).filter((c) => isW(c, 'cols') || isW(c, 'type') || (cont && (isW(c, 'pgNumType') || isW(c, 'titlePg')))).forEach((c) => sp.removeChild(c));
+    const before = (names) => Array.from(sp.children).find((c) => c.namespaceURI === NS.w && names.includes(c.localName)) || null;
+    if (cont) sp.insertBefore(mk('type', { val: 'continuous' }), before(['pgSz', 'pgMar', 'paperSrc', 'pgBorders', 'lnNumType', 'pgNumType', 'cols', 'formProt', 'vAlign', 'noEndnote', 'titlePg', 'textDirection', 'bidi', 'rtlGutter', 'docGrid', 'printerSettings', 'sectPrChange']));
+    const c = mk('cols', { num: cols, space: 340 }); if (cols > 1) c.setAttributeNS(NS.w, 'w:equalWidth', '1');
+    sp.insertBefore(c, before(['formProt', 'vAlign', 'noEndnote', 'titlePg', 'textDirection', 'bidi', 'rtlGutter', 'docGrid', 'printerSettings', 'sectPrChange']));
+    return sp;
+  };
+  // mỗi dấu kết thúc vùng đang mở: vùng đầu (đề) 1 cột giữ nguyên số trang; các vùng sau liên tục, không đánh lại số trang
+  let prevCols = 1;
+  marks.forEach((m, i) => {
+    const next = +m.getAttribute('data-qlf-cols') || 1;
+    m.removeAttribute('data-qlf-cols');
+    const sp = clean(sectEl.cloneNode(true), prevCols, i > 0);
+    findW(m, 'pPr').appendChild(sp);
+    prevCols = next;
+  });
+  return clean(sectEl, prevCols, true);
+}
+function compactPart(qs, opt) {
+  CP_STAT = { short: 0, full: 0, noAns: [] };
+  const els = [];
+  const bar = makeP([lit('ĐÁP ÁN VÀ HƯỚNG DẪN GIẢI', { bold: true, color: 'FFFFFF' })], { jc: 'center', before: 160, after: 80, line: 240, keepNext: true });
+  { const pp = findW(bar, 'pPr'); pp.insertBefore(mk('shd', { val: 'clear', color: 'auto', fill: CP_BAR }), Array.from(pp.children).find((c) => PPR_AFTER_SHD.includes(c.localName)) || null); }
+  els.push(bar);
+  const h2 = (t) => makeP([lit(t, { bold: true, color: GREEN2 })], { keepNext: true, before: 80, after: 40, line: 240, jc: 'left' });
+  const groups = bodyGroups(qs).filter((g) => g.part);
+  // 1. bảng đáp án
+  els.push(h2('1. Bảng đáp án'));
+  const H = (t) => ({ t, b: true, c: BLUE, fill: CP_HEAD });
+  const ansOf = (q) => {
+    if (q.part === 1) return q.ans || '';
+    if (q.part === 2) { const tf = stmtTruth(q); return 'abcd'.split('').filter((L) => tf[L]).map((L) => L + ') ' + tf[L]).join(' '); }
+    if (q.part === 3) return p3Ans(q).ansT || '';
+    return '';
+  };
+  let lastSec = null;
+  for (const g of groups) {
+    if (g.part === 4) continue;
+    const pre = g.multi ? secName(g.sec || 0) + ' – ' : '';
+    if (g.multi && g.sec !== lastSec) lastSec = g.sec;
+    const cap = g.part === 1 ? 18 : g.part === 2 ? 4 : 6, rowsN = Math.ceil(g.pq.length / cap), per = Math.ceil(g.pq.length / rowsN);
+    const lab = pre + (g.part === 1 ? 'Phần I' : g.part === 2 ? 'Phần II' : 'Phần III');
+    const rows = [];
+    for (let k = 0; k < g.pq.length; k += per) {
+      const chunk = g.pq.slice(k, k + per), pad = per - chunk.length;
+      const r1 = [H(lab)].concat(chunk.map((q, j) => H((g.part === 1 ? '' : 'Câu ') + (k + j + 1))));
+      const r2 = [H('Đáp án')].concat(chunk.map((q) => { const a = ansOf(q); if (!a) CP_STAT.noAns.push(q.id); return { t: a || '…', b: true, c: RED }; }));
+      for (let j = 0; j < pad; j++) { r1.push({ fill: CP_HEAD }); r2.push({}); }
+      r1.keep = true;
+      rows.push(r1, r2);
+    }
+    const w = [g.part === 1 ? 1.6 : 1.4].concat(Array(per).fill(g.part === 2 ? 2.6 : 1));
+    els.push(cpTable(rows, w), cpGap());
+  }
+  // 2. hướng dẫn giải gọn
+  const CP_PN = { 1: 'PHẦN I. TRẮC NGHIỆM NHIỀU PHƯƠNG ÁN LỰA CHỌN', 2: 'PHẦN II. TRẮC NGHIỆM ĐÚNG SAI', 3: 'PHẦN III. TRẮC NGHIỆM TRẢ LỜI NGẮN' };
+  const COLW = Math.round((10488 - 340) / 2);
+  const p13 = groups.filter((g) => g.part <= 3), p4 = groups.filter((g) => g.part === 4);
+  if (p13.length) {
+    els.push(cpCols(2));   // kết thúc vùng 1 cột (đề + bảng đáp án)
+    els.push(h2('2. Hướng dẫn giải'));   // đặt trong vùng 2 cột để luôn đi liền câu đầu tiên
+    lastSec = null;
+    for (const g of p13) {
+      if (g.multi && g.sec !== lastSec) { lastSec = g.sec; const nm = secName(g.sec || 0); if (nm) els.push(makeP([lit(nm, { bold: true, color: BLUE })], { keepNext: true, before: 80, line: 240 })); }
+      els.push(makeP([lit(CP_PN[g.part], { bold: true, color: GREEN2 })], { keepNext: true, before: 60, after: 40, line: 240, jc: 'left' }));
+      g.pq.forEach((q, i) => {
+        const { qs2, ansT } = p3Ans(q);
+        const head = [lit('Câu ' + (i + 1) + '.', { bold: true, color: BLUE })];
+        const a = q.part === 3 ? ansT : ansOf(q);
+        if (q.part === 1) head.push(lit(a ? ' Chọn ' + a + '.' : ' (chưa có đáp án)', { bold: true, color: RED }));
+        else if (q.part === 2) head.push(lit(' ' + (a || '(chưa có đáp án)'), { bold: true, color: RED }));
+        else head.push(lit(' Đáp án: ' + (a || '…'), { bold: true, color: RED }));
+        const lines = cpLines(qs2.sol);
+        const nSol = qs2.sol.filter((t) => hasContent(trim(t))).length;
+        if (nSol) lines.length ? CP_STAT.short++ : CP_STAT.full++;
+        const paras = [makeP(head, { jc: 'left', line: 240, before: 20, after: 0 })];
+        for (const toks of lines) { const runs = runsFrom(toks); runs.forEach(inlineAnchor); paras.push(makeP(runs, { jc: 'left', line: 240, before: 0, after: 0 })); }
+        els.push(cpBox(paras, COLW), cpGap());
+      });
+    }
+    els.push(cpCols(1));   // kết thúc vùng 2 cột
+  }
+  if (!p13.length && p4.length) els.push(h2('2. Hướng dẫn giải'));
+  for (const g of p4) {
+    els.push(makeP([lit('PHẦN IV. TỰ LUẬN (hướng dẫn giải và thang điểm)', { bold: true, color: GREEN2 })], { keepNext: true, before: 80, after: 40, line: 240, jc: 'left' }));
+    g.pq.forEach((q, i) => {
+      els.push(makeP([lit('Câu ' + (i + 1) + '.', { bold: true, color: BLUE })], { keepNext: true, jc: 'left', line: 240, before: 40 }));
+      const sp = buildSolParas(q).slice(1);
+      els.push(...(sp.length ? sp : [makeP([lit('(chưa có hướng dẫn giải)', { italic: true })], { jc: 'left' })]));
+    });
+  }
+  return cpSz(els);
+}
+
 // ngắt trang cuối phần trước: thêm dấu ngắt trang vào đoạn cuối (dòng HẾT), phần sau bắt đầu ở trang mới mà không thêm dòng trống
 function breakAfter(els) {
   const last = els[els.length - 1];
@@ -5922,7 +6097,7 @@ async function generate(opt, ids, extra) {
   BLACK_DEF = defaultBlack(files);
   const pagesGuess = Math.max(1, Math.round(qs.length / 4));
   const result = {};
-  const combo = !M1 && (opt.combo === 'key' || opt.combo === 'gvhs') ? opt.combo : '';
+  const combo = !M1 && (opt.combo === 'key' || opt.combo === 'gvhs' || opt.combo === 'compact') ? opt.combo : '';
   const mkHeader = () => M1 ? [makeP([lit('Mã chuyên đề: ' + (opt.ma1 || 'DE_THI') + ' ', { bold: true, color: RED })], { jc: 'center', before: 48, after: 96, line: 240 })] : titleMode === 'keep' ? (opt.fresh && S.titleBlock && S.titleBlock.length ? S.titleBlock.map((e) => e.cloneNode(true)) : S.titleClone ? [S.titleClone.cloneNode(true)] : []) : buildHeader(opt, pagesGuess);
   const mkElems = (show) => {
     const header = mkHeader();
@@ -5974,6 +6149,10 @@ async function generate(opt, ids, extra) {
     const hsEls = breakAfter(mkElems(false));
     const gvEls = bumpIds(mkElems(true), 1);
     result.ONE = await pack(hsEls.concat(gvEls), null, 'gvhs');
+  } else if (combo === 'compact') {
+    // 1 file = đề HS rồi ngay sau dòng HẾT: bảng đáp án + hướng dẫn giải gọn (2 cột, mỗi câu một khung), Phần IV thang điểm
+    const hsEls = mkElems(false);
+    result.ONE = await pack(hsEls.concat(bumpIds(compactPart(qs, opt), 1)), cpSplit, 'compact');
   } else if (combo === 'key') {
     // 1 file = đề HS (giữ nguyên cấu trúc) rồi phần HƯỚNG DẪN GIẢI (chỉ đáp án + lời giải như bản GV) sang trang mới
     const hsEls = mkElems(false);
@@ -6008,6 +6187,10 @@ async function generate(opt, ids, extra) {
     for (const wm of q.warn) if (!isAcked(q, wm)) notes.push({ id: q.id, text: pre + 'Phần ' + ['', 'I', 'II', 'III', 'IV'][q.part] + ' – Câu ' + idx[key] + ' (gốc: ' + q.src + '): ' + wm });
   }
   if (S.copyNote) notes.unshift({ id: ids[0], text: S.copyNote });
+  if (combo === 'compact' && CP_STAT) {
+    if (CP_STAT.noAns.length) notes.unshift({ id: CP_STAT.noAns[0], text: 'Bảng đáp án: ' + CP_STAT.noAns.length + ' câu chưa có đáp án (để "…"), hãy xem lại.' });
+    if (CP_STAT.short + CP_STAT.full) notes.unshift({ id: ids[0], text: 'Hướng dẫn giải gọn: ' + CP_STAT.short + ' câu giữ dòng công thức – thay số – kết quả; ' + CP_STAT.full + ' câu chỉ ghi đáp án (câu lí thuyết hoặc lời giải không có phép tính).' });
+  }
   if (opt.toEq && EQ_STAT && (EQ_STAT.n || EQ_STAT.bad)) notes.unshift({ id: ids[0], text: 'Đã đổi ' + EQ_STAT.n + ' công thức MathType / Equation 3.0 sang Equation' + (EQ_STAT.bad ? '; ' + EQ_STAT.bad + ' công thức có cấu trúc đặc biệt (ma trận, mũi tên có chữ…) để nguyên MathType' : '') + '.' });
   const nSec = multiSec(qs) ? new Set(qs.map((q) => q.sec || 0)).size : 0;
   return { gv: result.GV, hs: result.HS, one: result.ONE || null, combo, count, notes, title: S.title, nSec };
@@ -8094,12 +8277,13 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
     el.disabled = true;
     try {
       const r = await window.DeThi.generate(Object.assign(curOpt(), { combo: kind }), keptIds());
-      const res = r.one ? await saveOut(r.one, rawName + (kind === 'key' ? '_DeHS_HDG' : '_HS_GV') + '.docx') : '';
+      const res = r.one ? await saveOut(r.one, rawName + (kind === 'key' ? '_DeHS_HDG' : kind === 'compact' ? '_DeHS_DapAn' : '_HS_GV') + '.docx') : '';
       mark(el); if (res) $('locMsg').textContent = 'Đã lưu ' + res;
     } catch (e) { $('locMsg').textContent = 'Không xuất được: ' + (e && e.message ? e.message : e); }
     el.disabled = false;
   }
   $('dlK').addEventListener('click', () => dlOne('key', $('dlK')));
+  $('dlC').addEventListener('click', () => dlOne('compact', $('dlC')));
   $('dlB').addEventListener('click', () => dlOne('gvhs', $('dlB')));
   $('dlAll').addEventListener('click', async () => {
     const a = await dlGV(); mark($('dlGV'));
@@ -8194,7 +8378,7 @@ window.DeThi = { reformat, fragment, docKind, flatToDocx, docxToFlat, _rfDbg: { 
   window.addEventListener('error', (e) => bugLog('Lỗi: ' + (e && e.message ? e.message : e)));
   window.addEventListener('unhandledrejection', (e) => bugLog('Lỗi: ' + (e && e.reason && e.reason.message ? e.reason.message : e && e.reason)));
   $('bugBtn').addEventListener('click', async () => {
-    const info = ['Công cụ định dạng đề — phiên bản 2026.11.30-b1 (kênh Thử nghiệm)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
+    const info = ['Công cụ định dạng đề — phiên bản 2026.12.26-b1 (kênh Thử nghiệm)', 'File đề: ' + (rawName ? rawName + '.docx' : '(chưa chọn)'),
       'Trình duyệt: ' + navigator.userAgent, 'Bước: ' + (typeof cur !== 'undefined' ? cur + 1 : '?'),
       'Lỗi gần đây:', ...((window.__bugs || []).length ? window.__bugs : ['(không có)']), '', 'Mô tả lỗi của thầy/cô: '].join('\n');
     let ok = false; try { await navigator.clipboard.writeText(info); ok = true; } catch (e) { /* bỏ qua */ }
